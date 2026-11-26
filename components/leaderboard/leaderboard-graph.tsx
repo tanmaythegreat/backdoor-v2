@@ -34,12 +34,12 @@ const flattenTimeSeriesData = (
   graphData.forEach((entry) => {
     const progressMap = new Map<string, number>();
 
-    entry.timeSeriesData.forEach((dataPoint) => {
+    (entry.timeSeriesData || []).forEach((dataPoint) => {
       allTimestampsSet.add(dataPoint.timestamp);
       progressMap.set(dataPoint.timestamp, dataPoint.score);
     });
 
-    playerMap.set(entry.id, progressMap);
+    playerMap.set(String(entry.id), progressMap);
   });
 
   const allTimestamps = Array.from(allTimestampsSet).sort(
@@ -47,7 +47,7 @@ const flattenTimeSeriesData = (
   );
 
   const result: FlattenedGraphEntry[] = [];
-  const playerIds = graphData.map((entry) => entry.id);
+  const playerIds = graphData.map((entry) => String(entry.id));
   const lastSeenPoints = new Map<string, number>();
 
   allTimestamps.forEach((timestamp) => {
@@ -146,7 +146,7 @@ export const LeaderboardGraph = () => {
                 <Line
                   key={entry.id}
                   type="monotone"
-                  dataKey={entry.id}
+                  dataKey={String(entry.id)}
                   name={entry.username}
                   stroke={playerColors(graphData)[index]}
                   dot={false}

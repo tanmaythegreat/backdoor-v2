@@ -12,6 +12,8 @@ const ChallengeDetailsWithActionsSkeleton = () => {
       {/* Description */}
       <Skeleton className="h-5 w-3/4 rounded" />
       <Skeleton className="h-5 w-2/3 rounded" />
+      {/* Connection Info */}
+      <Skeleton className="h-28 w-full rounded-xl" />
       {/* Assets */}
       <div className="flex gap-2">
         <Skeleton className="h-4 w-32 rounded" />

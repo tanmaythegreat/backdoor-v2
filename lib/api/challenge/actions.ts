@@ -30,7 +30,14 @@ export async function submitFlag(_: unknown, formData: FormData) {
     return { message, success };
   } catch (error) {
     console.error('Error submitting flag:', error);
-    return { error: 'Something went wrong. Please try again.', success: false };
+    let errorMessage = 'Something went wrong. Please try again.';
+    if (error instanceof AxiosError && error.response?.data) {
+      errorMessage =
+        error.response.data.error ||
+        error.response.data.message ||
+        errorMessage;
+    }
+    return { error: errorMessage, success: false };
   }
 }
 

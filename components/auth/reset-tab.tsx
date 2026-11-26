@@ -14,8 +14,10 @@ import {
   initialState,
 } from '@/lib/api/auth/reset-password';
 
+import { Spinner } from '@/components/ui/spinner';
+
 export default function ResetTab() {
-  const [state, formAction] = useActionState(
+  const [state, formAction, isPending] = useActionState(
     handleResetPasswordStep,
     initialState
   );
@@ -74,8 +76,8 @@ export default function ResetTab() {
                 {state.errors.general[0]}
               </p>
             )}
-            <Button type="submit" className="w-full">
-              Send OTP
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? <Spinner className="size-4" /> : 'Send OTP'}
             </Button>
           </form>
         )}
@@ -85,6 +87,7 @@ export default function ResetTab() {
             action={formAction}
             className="space-y-4 flex flex-col items-center"
           >
+            <input type="hidden" name="email" value={state.email || ''} />
             <InputOTP maxLength={6} name="otp">
               <InputOTPGroup>
                 {[...Array(6)].map((_, i) => (
@@ -102,8 +105,8 @@ export default function ResetTab() {
                 {state.errors.general[0]}
               </p>
             )}
-            <Button type="submit" className="w-full">
-              Verify OTP
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? <Spinner className="size-4" /> : 'Verify OTP'}
             </Button>
           </form>
         )}
@@ -129,8 +132,8 @@ export default function ResetTab() {
                 {state.errors.general[0]}
               </p>
             )}
-            <Button type="submit" className="w-full">
-              Reset Password
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? <Spinner className="size-4" /> : 'Reset Password'}
             </Button>
           </form>
         )}

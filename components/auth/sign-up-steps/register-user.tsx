@@ -64,6 +64,14 @@ const RegisterUser = () => {
         defaultValue={state?.inputs?.confirmPassword}
         required
       />
+      <AuthInput
+        name="sshKey"
+        label="SSH Public Key"
+        type="text"
+        error={state?.errors?.sshKey}
+        defaultValue={state?.inputs?.sshKey}
+        required
+      />
       {state?.errors?.general && (
         <p className="text-sm text-destructive">{state.errors.general}</p>
       )}

@@ -59,7 +59,10 @@ export async function sendBackgroundNotificationsAction(
       return {
         success: false,
         errors: {
-          general: data.message || 'Error sending background notification',
+          general:
+            data?.error ||
+            data?.message ||
+            'Error sending background notification',
         },
       };
     }

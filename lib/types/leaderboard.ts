@@ -14,7 +14,7 @@ export type LeaderboardEntry = {
 };
 
 export type LeaderBoardGraphEntry = {
-  id: string;
+  id: number;
   username: string;
   score: number;
   rank: number;

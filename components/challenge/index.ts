@@ -8,5 +8,6 @@ export * from './skeletons/challenge-submissions-statistics-skeleton';
 export * from './skeletons/challenge-submission-table-skeleton';
 export * from './modal/challenge-modal-content';
 export * from './details/challenge-details-with-actions';
+export * from './details/challenge-connection-info';
 export * from './details/challenge-submissions-statistics';
 export * from './details/challenge-submissions-table';

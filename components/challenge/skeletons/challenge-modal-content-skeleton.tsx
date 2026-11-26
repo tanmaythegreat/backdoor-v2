@@ -18,7 +18,10 @@ const ChallengeModalContentSkeleton = () => {
         <Skeleton className="h-4 w-20 bg-secondary rounded-md" />
       </div>
 
-      <Skeleton className="h-20 w-full bg-secondary rounded-md mb-6" />
+      <Skeleton className="h-20 w-full bg-secondary rounded-md mb-4" />
+
+      {/* Connection info skeleton */}
+      <Skeleton className="h-24 w-full bg-secondary rounded-xl mb-6" />
 
       <div className="mb-6">
         {[...Array(2)].map((_, i) => (

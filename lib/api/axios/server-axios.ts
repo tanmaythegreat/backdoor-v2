@@ -18,16 +18,20 @@ export async function createAuthenticatedServerAxios() {
   const serverAxios = axios.create({
     baseURL: API_BASE_URL,
     timeout: 5000,
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    headers: token
+      ? {
+          Authorization: `Bearer ${token}`,
+        }
+      : {},
   });
 
   serverAxios.interceptors.response.use(
     (response) => response,
     (error) => {
-      if (error.response && error.response.status === 403) {
-        cookiesList.delete('auth');
+      if (
+        error.response &&
+        (error.response.status === 401 || error.response.status === 403)
+      ) {
         redirect('/');
       }
       return Promise.reject(error);

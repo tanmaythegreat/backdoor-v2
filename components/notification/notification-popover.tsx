@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Cookies from 'js-cookie';
 import {
   Popover,
   PopoverTrigger,
@@ -17,37 +18,94 @@ import { API_BASE_URL } from '@/lib/constants';
 export default function NotificationPopover() {
   const [hasNew, setHasNew] = useState(false);
 
-  useEffect(() => {
-    const evtSource = new EventSource(`${API_BASE_URL}/notification/stream`);
-
-    evtSource.onmessage = (e) => {
-      const data: NotificationStream = JSON.parse(e.data);
-      setHasNew(true);
-      toast(data.Title, { description: data.Description });
-    };
-
-    evtSource.onerror = () => {
-      console.error('SSE connection error.');
-      evtSource.close();
-    };
-
-    return () => evtSource.close();
-  }, []);
-
-  useEffect(() => {
-    // Updates event when it's open
-    // NOTE: since this fetches all the notification, usage to be discussed
-    refetch();
-  }, [hasNew]);
-
   const {
     data: notificationsData,
     isLoading,
     refetch,
   } = useQuery(recentNotificationsQuery());
 
+  useEffect(() => {
+    const token = Cookies.get('auth');
+    if (!token) return;
+
+    const controller = new AbortController();
+
+    const connectStream = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/notification/stream`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'text/event-stream',
+          },
+          signal: controller.signal,
+        });
+
+        if (!res.ok || !res.body) {
+          console.error('SSE connection failed with status:', res.status);
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split(/\r?\n\r?\n/);
+          buffer = frames.pop() ?? '';
+
+          for (const frame of frames) {
+            let eventName = 'message';
+            const dataLines: string[] = [];
+
+            for (const line of frame.split(/\r?\n/)) {
+              if (line.startsWith('event:')) {
+                eventName = line.slice(6).trim();
+              } else if (line.startsWith('data:')) {
+                dataLines.push(line.slice(5).trim());
+              }
+            }
+
+            if (dataLines.length === 0) continue;
+            if (eventName === 'ping' || eventName === 'user_connected') {
+              continue;
+            }
+
+            if (eventName === 'notification' || eventName === 'message') {
+              try {
+                const payload: NotificationStream = JSON.parse(
+                  dataLines.join('\n')
+                );
+                const title = payload.Title || payload.title || 'Notification';
+                const description =
+                  payload.Description || payload.description || payload.desc;
+                setHasNew(true);
+                toast(title, { description });
+                refetch();
+              } catch {
+                // Ignore non-JSON frames
+              }
+            }
+          }
+        }
+      } catch (err) {
+        if ((err as Error)?.name !== 'AbortError') {
+          console.error('SSE connection error:', err);
+        }
+      }
+    };
+
+    connectStream();
+
+    return () => controller.abort();
+  }, [refetch]);
+
   const fetchRecentNotificationsHandler = (isOpen: boolean) => {
     if (isOpen) {
+      setHasNew(false);
       refetch();
     }
   };

@@ -19,6 +19,7 @@
 
 # production
 /build
+/dist
 
 # misc
 .DS_Store
@@ -40,8 +41,16 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# claude
+# ide
+.idea/
+.vscode/
+
+# ai assistants & agent tools
 CLAUDE.md
+.claude/
+.agents/
+.gemini/
+/skills/
 
 # workspace settings
 pnpm-workspace.yaml

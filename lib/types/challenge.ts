@@ -1,5 +1,3 @@
-import { UserSolveResp } from './user';
-
 export type ChallengeDifficulty = 'easy' | 'medium' | 'hard';
 export type ChallengeDifficultyFilter = ChallengeDifficulty | 'all' | '';
 
@@ -47,42 +45,64 @@ export type ChallengeSolveStatus = 'solved' | 'unsolved' | 'all';
 export interface ChallengeMetadata {
   id: string;
   name: string;
-  tags: ChallengeTag[]; // 'pwn', 'web' etc.
+  tags: ChallengeTag[] | string[]; // 'pwn', 'web' etc.
   points: number;
   difficulty: ChallengeDifficulty; // easy, medium, hard
   solvesNumber: number;
   solveStatus: ChallengeSolveStatus;
-  createdAt: Date;
+  deployedStatus: ChallengeDeployedStatus | string;
+  createdAt: Date | string;
+  instanced?: boolean;
+  instanceExpiration?: number;
+  preRequisite?: string[];
 }
 
-export interface hint {
+export interface TagInfoResp {
+  tags: string[];
+}
+
+export interface HintInfo {
   id: number;
   points: number;
-  description: string;
+  description?: string;
 }
 
-export interface Challenge extends ChallengeMetadata {
+// Keep hint alias for backward compatibility
+export type hint = HintInfo;
+
+export interface Challenge {
+  id: number | string;
+  name: string;
+  tags: ChallengeTag[] | string[];
+  points: number;
+  difficulty: ChallengeDifficulty;
+  solvesNumber: number;
+  solveStatus: boolean;
+  createdAt: Date | string;
   description: string;
-  // TODO
-  // hints -> hintsNumber and query the hint from the backend
-  // when the user asks to buy the hint for some points.
-  // * Will make an issue of this later
-  hints: hint[];
-  category: ChallengeCategory;
-  assets: string[]; // assets names, will generate the link on the frontend
-  additionalLinks: string[]; // these are links to additional resources
+  hints: HintInfo[];
+  category: ChallengeCategory | string;
+  assets: string[]; // asset names, will generate download link on frontend
+  additionalLinks: string[]; // external reference links
   previousTries: number;
-  maxAttemptLimit: number;
-  deployedLink: string;
+  maxAttemptLimit: number; // 0 = unlimited
+
+  // Deployment & Container info
+  deployedStatus: ChallengeDeployedStatus | string;
+  deployedLink: string; // Host or IP where service is hosted (e.g., "beast.sdslabs.co")
+  ports: number[]; // Allocated port(s)
+  instanced: boolean; // true = on-demand container per user; false = shared container
+  instanceExpiration: number; // Instance lifetime in seconds (e.g. 300 = 5 minutes)
+  preRequisite: string[];
 }
 
 export interface ChallengeDetails extends Challenge {
-  // for admin
-  deployedStatus: ChallengeDeployedStatus;
-  dynamicFlag: boolean;
-  flag: string;
-  // solves: UserSolveResp[]; ** Make an api for this separately, this governs the graph and the user solve status table
+  // for admin / manager
+  dynamicFlag?: boolean;
+  flag?: string;
 }
+
+export type ChallengeInfoResponse = ChallengeDetails;
 
 export interface ChallengeSolveResp {
   id: number;
@@ -92,8 +112,3 @@ export interface ChallengeSolveResp {
   solvedAt: Date;
   points: number;
 }
-
-/* 
-* service - nc <deployed-link>:<port>
-
-*/

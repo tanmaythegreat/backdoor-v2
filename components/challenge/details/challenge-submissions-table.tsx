@@ -1,10 +1,9 @@
 'use client';
 
-import { challengeSubmissionsColumns } from '@/components/table-defs/challenge-submissions-columns';
-import { DataTable } from '@/components/ui/data-table';
-import { TablePagination } from '@/components/ui/table-pagination';
 import { challengeDetailsQuery } from '@/lib/api/challenge';
 import { submissionsByChallengeTableQuery } from '@/lib/api/submissions';
+import { challengeSubmissionsColumns } from '@/components/table-defs/challenge-submissions-columns';
+import { DataTable } from '@/components/ui/data-table';
 import { CHALLENGE_SUBMISSIONS_TABLE_PAGE_LIMIT } from '@/lib/constants';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
@@ -23,7 +22,7 @@ const ChallengeSubmissionsTable = ({ name }: { name: string }) => {
   });
   const { data: submissions } = useSuspenseQuery(
     submissionsByChallengeTableQuery({
-      challengeId: challenge.id,
+      challengeId: String(challenge.id),
       page: pagination.pageIndex + 1,
       limit: pagination.pageSize,
     })
@@ -42,18 +41,19 @@ const ChallengeSubmissionsTable = ({ name }: { name: string }) => {
         },
       ],
     },
-    rowCount: submissions.total,
+    pageCount: Math.ceil(
+      submissions.total / CHALLENGE_SUBMISSIONS_TABLE_PAGE_LIMIT
+    ),
     state: {
       pagination,
     },
-    manualPagination: true,
     onPaginationChange: setPagination,
+    manualPagination: true,
   });
 
   return (
-    <div>
+    <div className="bg-accent rounded-xl p-4 flex flex-col justify-between h-full">
       <DataTable table={table} />
-      <TablePagination table={table} />
     </div>
   );
 };

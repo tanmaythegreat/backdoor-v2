@@ -1,5 +1,6 @@
 import { ColumnDef } from '@tanstack/react-table';
-import { Submission, SubmissionResp } from '@/lib/types';
+import { Submission } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 
 export const submissionColumns: ColumnDef<Submission>[] = [
   {
@@ -7,6 +8,7 @@ export const submissionColumns: ColumnDef<Submission>[] = [
     header: 'Time',
     cell: ({ row }) => {
       const date = row.getValue('solvedAt') as Date;
+      if (!date || isNaN(date.getTime())) return '-';
       return date.toLocaleString();
     },
   },
@@ -19,26 +21,37 @@ export const submissionColumns: ColumnDef<Submission>[] = [
     header: 'Challenge',
   },
   {
-    accessorKey: 'category',
-    header: 'Category',
+    accessorKey: 'flag',
+    header: 'Flag',
+    cell: ({ row }) => (
+      <code className="text-xs font-mono">{row.original.flag}</code>
+    ),
   },
   {
-    accessorKey: 'points',
-    header: 'Points',
-  },
-  {
-    accessorKey: 'tags',
-    header: 'Tags',
+    accessorKey: 'correct',
+    header: 'Status',
     cell: ({ row }) => {
-      const tags = row.getValue('tags') as string[];
+      const correct = row.original.correct;
       return (
-        <div className="flex gap-1">
-          {tags.map((tag) => (
-            <span key={tag} className="text-xs bg-secondary px-2 py-1 rounded">
-              {tag}
-            </span>
-          ))}
-        </div>
+        <Badge variant={correct ? 'primary' : 'destructive'}>
+          {correct ? 'Correct' : 'Incorrect'}
+        </Badge>
+      );
+    },
+  },
+  {
+    accessorKey: 'cheating',
+    header: 'Cheating',
+    filterFn: (row, id, filterValue) => {
+      if (filterValue === undefined || filterValue === null) return true;
+      return row.getValue(id) === filterValue;
+    },
+    cell: ({ row }) => {
+      const cheating = row.original.cheating;
+      return (
+        <Badge variant={cheating ? 'destructive' : 'outline'}>
+          {cheating ? 'Cheating' : 'Clean'}
+        </Badge>
       );
     },
   },

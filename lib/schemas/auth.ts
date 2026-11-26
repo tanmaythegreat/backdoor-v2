@@ -35,6 +35,7 @@ export const RegisterUserSchema = z
       .string()
       .min(6, { message: 'Password must be at least 6 characters' }),
     confirmPassword: z.string(),
+    sshKey: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ['confirmPassword'],

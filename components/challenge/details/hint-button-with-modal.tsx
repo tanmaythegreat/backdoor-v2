@@ -108,7 +108,7 @@ export const HintButtons: React.FC<HintButtonsProps> = ({ hints }) => {
     setIsRedeeming(false);
 
     if (result.success) {
-      setHintContent(result.data.message);
+      setHintContent(result.data.description);
       setIsRedeemed(true);
       setErrorMessage(null);
       setHintStatuses((prev) => ({

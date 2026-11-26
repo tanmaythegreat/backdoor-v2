@@ -11,10 +11,19 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { updateChallengeInfo, uploadChallengeZip } from '@/lib/api/challenge';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
 const StepThree = () => {
   const stepper = useStepper();
+  const queryClient = useQueryClient();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const {
+    name,
+    description,
+    tags,
+    challengeZip,
     difficulty,
     setDifficulty,
     isPointsDynamic,
@@ -23,12 +32,38 @@ const StepThree = () => {
     setIsFlagDynamic,
     points,
     setPoints,
+    reset,
   } = useCreateChallengeStore();
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // TODO: create the challenge
-    // stepper.nextStep();
+    if (!challengeZip) {
+      toast.error('Please upload a challenge .zip file first.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const preview = await uploadChallengeZip(challengeZip);
+      const challengeName = name || preview?.name;
+      if (challengeName) {
+        await updateChallengeInfo({
+          name: challengeName,
+          desc: description || preview?.description,
+          points: points ?? preview?.points,
+          tags: tags.length > 0 ? tags.join(',') : undefined,
+        });
+      }
+      toast.success('Challenge uploaded and configured successfully!');
+      queryClient.invalidateQueries({ queryKey: ['challenges'] });
+      reset();
+      stepper.nextStep();
+    } catch (err) {
+      console.error('Failed to create challenge:', err);
+      toast.error('Failed to create challenge. Check the zip and try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -93,14 +128,16 @@ const StepThree = () => {
 
       <div className="flex gap-2 justify-end">
         <Button
+          type="button"
           className="w-32"
           variant={'ghost'}
           onClick={() => stepper.prevStep()}
+          disabled={isSubmitting}
         >
           Back
         </Button>
-        <Button className="w-32" type="submit">
-          Create
+        <Button className="w-32" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Creating...' : 'Create'}
         </Button>
       </div>
     </form>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from '../ui/button';
 import { Table } from '@tanstack/react-table';
-import { UserInfo } from '@/lib/types';
+import { UserActionType, UserInfo } from '@/lib/types';
 import { Input } from '../ui/input';
 import { toast } from 'sonner';
 import { userStatusMutation } from '@/lib/api/users';
@@ -13,8 +13,6 @@ import { getQueryClient } from '@/lib/query-client';
 const UserActions = ({ table }: { table: Table<UserInfo> }) => {
   const queryClient: QueryClient = getQueryClient();
 
-  type UserActionType = 'ban' | 'unban';
-
   const modifySelectedUsersStatus = async (action: UserActionType) => {
     const selectedRows = table.getFilteredSelectedRowModel().rows;
     const selectedUserIds = selectedRows.map((rows) => rows.original.id);
@@ -25,14 +23,17 @@ const UserActions = ({ table }: { table: Table<UserInfo> }) => {
     }
     try {
       await mutateUserStatus({ userIds: selectedUserIds, action });
-      toast.success(
-        `${action === 'ban' ? 'Banned' : 'Unbanned'} users successfully`
-      );
-    } catch (err) {
-      toast.error(`Error ${action === 'ban' ? 'banning' : 'unbanning'} users`);
+      const pastTense: Record<UserActionType, string> = {
+        ban: 'Banned',
+        unban: 'Unbanned',
+        hide: 'Hidden',
+        unhide: 'Unhidden',
+      };
+      toast.success(`${pastTense[action]} users successfully`);
+    } catch {
+      toast.error(`Error performing ${action} on users`);
     }
 
-    // TODO: fix autoupdate table status
     queryClient.refetchQueries({ queryKey: ['users'] });
     table.resetRowSelection();
   };
@@ -67,9 +68,7 @@ const UserActions = ({ table }: { table: Table<UserInfo> }) => {
         <div className="flex flex-row gap-1">
           <Button
             variant={'destructive'}
-            onClick={() => {
-              modifySelectedUsersStatus('ban');
-            }}
+            onClick={() => modifySelectedUsersStatus('ban')}
           >
             Ban
           </Button>
@@ -78,6 +77,18 @@ const UserActions = ({ table }: { table: Table<UserInfo> }) => {
             onClick={() => modifySelectedUsersStatus('unban')}
           >
             Unban
+          </Button>
+          <Button
+            variant={'secondary'}
+            onClick={() => modifySelectedUsersStatus('hide')}
+          >
+            Hide
+          </Button>
+          <Button
+            variant={'outline'}
+            onClick={() => modifySelectedUsersStatus('unhide')}
+          >
+            Unhide
           </Button>
         </div>
         <Button onClick={() => handleExportToCsv()}>Export Data CSV</Button>

@@ -1,15 +1,10 @@
 'use client';
 
 import { challengeDetailsQuery } from '@/lib/api/challenge';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-  ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from '@/components/ui/chart';
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { submissionsByChallengeTableQuery } from '@/lib/api/submissions';
+import { ChartConfig, ChartContainer } from '@/components/ui/chart';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { Label, PolarRadiusAxis, RadialBar, RadialBarChart } from 'recharts';
 
 const chartConfig = {
   submissions: {
@@ -21,7 +16,7 @@ const chartConfig = {
 const ChallengeSubmissionsStatistics = ({ name }: { name: string }) => {
   const { data: challenge } = useSuspenseQuery(challengeDetailsQuery(name));
   const { data: submissions } = useSuspenseQuery(
-    submissionsByChallengeTableQuery({ challengeId: challenge.id })
+    submissionsByChallengeTableQuery({ challengeId: String(challenge.id) })
   );
   const totalSolves = submissions.total;
   const correctSolves = challenge.solvesNumber;
@@ -40,70 +35,74 @@ const ChallengeSubmissionsStatistics = ({ name }: { name: string }) => {
     },
   ];
 
-  let counter = 0;
-  const submissionsChartData = submissions.data.map((solve) => {
-    if (solve.correct) {
-      counter++;
-    }
-    return {
-      date: solve.solvedAt,
-      submissions: counter,
-    };
-  });
+  const chartData = [
+    {
+      submissions: submissions.total,
+      fill: 'var(--color-submissions)',
+    },
+  ];
 
   return (
-    <div className="bg-accent rounded-xl p-4 space-y-4">
-      <div className="flex gap-4 w-full">
-        {metadata.map((item) => (
-          <div
-            key={item.label}
-            className="flex flex-col items-center gap-2 bg-card p-4 rounded-xl basis-1/3 border-b"
-          >
-            <span className="text-2xl font-display text-center font-medium">
+    <div className="bg-accent rounded-xl p-4 flex flex-col justify-between h-full">
+      <div className="grid grid-cols-3 gap-4 mb-6">
+        {metadata.map((item, index) => (
+          <div key={index} className="bg-accent/40 rounded-lg p-2">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
+              {item.label}
+            </p>
+            <p className="text-lg font-bold text-foreground font-mono">
               {item.value}
-            </span>
-            <span className="text-sm font-medium">{item.label}</span>
+            </p>
           </div>
         ))}
       </div>
-      <div className="bg-card rounded-xl py-4 pr-6">
+      <div className="flex flex-col items-center justify-center">
         <ChartContainer config={chartConfig}>
-          <AreaChart accessibilityLayer data={submissionsChartData}>
-            <CartesianGrid vertical={false} />
-            <XAxis
-              dataKey="date"
-              tickLine={false}
-              axisLine={true}
-              tickMargin={8}
-              tickFormatter={(value) =>
-                new Date(value).toLocaleDateString('en-US', {
-                  day: 'numeric',
-                  month: 'short',
-                })
-              }
-            />
-            <YAxis />
-            <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-            <defs>
-              <linearGradient id="fillPoints" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="1%"
-                  stopColor="var(--primary)"
-                  stopOpacity={0.9}
-                />
-                <stop offset="80%" stopColor="var(--primary)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-
-            <Area
+          <RadialBarChart
+            data={chartData}
+            startAngle={90}
+            endAngle={450}
+            innerRadius={80}
+            outerRadius={100}
+          >
+            <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
+              <Label
+                content={({ viewBox }) => {
+                  if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
+                    return (
+                      <text
+                        x={viewBox.cx}
+                        y={viewBox.cy}
+                        textAnchor="middle"
+                        dominantBaseline="middle"
+                      >
+                        <tspan
+                          x={viewBox.cx}
+                          y={viewBox.cy}
+                          className="fill-foreground text-3xl font-bold font-mono"
+                        >
+                          {chartData[0].submissions.toLocaleString()}
+                        </tspan>
+                        <tspan
+                          x={viewBox.cx}
+                          y={(viewBox.cy || 0) + 24}
+                          className="fill-muted-foreground text-xs uppercase tracking-wider"
+                        >
+                          Submissions
+                        </tspan>
+                      </text>
+                    );
+                  }
+                }}
+              />
+            </PolarRadiusAxis>
+            <RadialBar
               dataKey="submissions"
-              type="linear"
-              fill="url(#fillPoints)"
-              fillOpacity={0.4}
-              stroke="var(--primary)"
-              stackId="a"
+              background
+              cornerRadius={10}
+              className="fill-primary"
             />
-          </AreaChart>
+          </RadialBarChart>
         </ChartContainer>
       </div>
     </div>

@@ -6,10 +6,13 @@ export interface Notification {
 }
 
 export interface NotificationStream {
-  id: number;
-  CreatedAt: Date;
-  UpdatedAt: Date;
-  DeletedAt: Date;
-  Title: string;
-  Description: string;
+  id?: number;
+  CreatedAt?: string | Date;
+  UpdatedAt?: string | Date;
+  DeletedAt?: string | Date;
+  Title?: string;
+  Description?: string;
+  title?: string;
+  desc?: string;
+  description?: string;
 }

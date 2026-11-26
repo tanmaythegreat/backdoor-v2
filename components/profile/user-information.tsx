@@ -4,6 +4,8 @@ import { UserProfile } from '@/lib/types/profile';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/lib/stores/auth-store';
+import { modifyUserStatus } from '@/lib/api/users';
+import { toast } from 'sonner';
 
 interface UserInformationProps {
   userProfile: UserProfile;
@@ -12,6 +14,18 @@ interface UserInformationProps {
 function UserInformation({ userProfile }: UserInformationProps) {
   const { isLoggedIn, role } = useAuthStore();
   const isAdmin = isLoggedIn && role === 'admin';
+
+  const handleHideUser = async () => {
+    try {
+      await modifyUserStatus({
+        userIds: [Number(userProfile.id)],
+        action: 'hide',
+      });
+      toast.success(`Hidden user ${userProfile.username}`);
+    } catch {
+      toast.error(`Failed to hide user ${userProfile.username}`);
+    }
+  };
 
   const formatDate = (dateStr: string): string => {
     const date = new Date(dateStr);
@@ -47,6 +61,7 @@ function UserInformation({ userProfile }: UserInformationProps) {
                   size="icon"
                   style={{ cursor: 'pointer' }}
                   title="Hide user"
+                  onClick={handleHideUser}
                 >
                   <Image
                     src="/hide-user.svg"
