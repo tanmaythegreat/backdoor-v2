@@ -1,32 +1,40 @@
 'use client';
 
-import { useState } from 'react';
+interface YearlyActivityHeaderProps {
+  selectedYear: string;
+  onYearChange: (year: string) => void;
+  years?: number[];
+}
 
-function YearlyActivityHeader() {
-  const [selectedYear, setSelectedYear] = useState(
-    new Date().getFullYear().toString()
-  );
+function YearlyActivityHeader({
+  selectedYear,
+  onYearChange,
+  years,
+}: YearlyActivityHeaderProps) {
+  const currentYear = new Date().getFullYear();
+  const yearOptions =
+    years && years.length > 0
+      ? years
+      : Array.from({ length: currentYear - 2019 }, (_, i) => currentYear - i);
+
   return (
     <div className="my-4">
       <div className="flex justify-between items-center mb-2">
         <h2 className="text-2xl font-semibold">Yearly activity:</h2>
         <select
+          aria-label="Filter activity by year"
           className="bg-background text-foreground border border-secondary rounded px-2 py-1"
           value={selectedYear}
-          onChange={(e) => setSelectedYear(e.target.value)}
+          onChange={(e) => onYearChange(e.target.value)}
         >
-          {Array.from({ length: new Date().getFullYear() - 2019 }, (_, i) => (
-            <option
-              key={new Date().getFullYear() - i}
-              value={String(new Date().getFullYear() - i)}
-            >
-              {new Date().getFullYear() - i}
+          <option value="all">All time</option>
+          {yearOptions.map((year) => (
+            <option key={year} value={String(year)}>
+              {year}
             </option>
           ))}
         </select>
       </div>
-      {/* Space for Github Activity Component */}
-      {/* <div className="border border-secondary rounded-lg p-4"></div> */}
     </div>
   );
 }

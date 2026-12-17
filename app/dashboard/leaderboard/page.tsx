@@ -2,6 +2,7 @@ import {
   leaderboardGraphQuery,
   leaderboardTableQuery,
 } from '@/lib/api/leaderboard';
+import { LEADERBOARD_TABLE_PAGE_LIMIT } from '@/lib/constants';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { getQueryClient } from '@/lib/query-client';
 import React, { Suspense } from 'react';
@@ -18,7 +19,9 @@ const Leaderboard = async () => {
   // Prefetch queries on the server using unified fetchers
   await Promise.all([
     queryClient.prefetchQuery(leaderboardGraphQuery()),
-    queryClient.prefetchQuery(leaderboardTableQuery()),
+    queryClient.prefetchQuery(
+      leaderboardTableQuery({ page: 1, limit: LEADERBOARD_TABLE_PAGE_LIMIT })
+    ),
   ]);
 
   const dehydratedState = dehydrate(queryClient);

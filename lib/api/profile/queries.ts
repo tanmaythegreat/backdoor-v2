@@ -18,9 +18,35 @@ const fetchUserProfileApi = async (
   return res.data;
 };
 
+export function mapUserProfileResponse(data: UserProfileResponse) {
+  const challenges = data.challenges || [];
+  const dates = challenges
+    .map((c) => new Date(c.solvedAt).getTime())
+    .filter((t) => !isNaN(t));
+
+  const earliestDate = dates.length > 0 ? new Date(Math.min(...dates)) : null;
+  const latestDate = dates.length > 0 ? new Date(Math.max(...dates)) : null;
+  const stats = deriveUserStats(data);
+
+  return {
+    id: data.id.toString(),
+    username: data.username,
+    name: data.username,
+    email: data.email,
+    avatar: '/profile-placeholder.svg',
+    role: (data.role === 'admin' ? 'admin' : 'user') as 'admin' | 'user',
+    status: data.status,
+    createdAt: earliestDate ? earliestDate.toISOString() : '',
+    lastActive: latestDate ? latestDate.toISOString() : '',
+    bio: '',
+    socialLinks: {},
+    stats,
+  };
+}
+
 // ─── Derived data extractors ──────────────────────────────────
 
-function deriveUserStats(data: UserProfileResponse): UserStats {
+export function deriveUserStats(data: UserProfileResponse): UserStats {
   const challenges = data.challenges || [];
   const categoryCounts: Record<string, number> = {};
   for (const c of challenges) {
@@ -49,7 +75,7 @@ function deriveUserStats(data: UserProfileResponse): UserStats {
   };
 }
 
-function deriveSolveHistory(data: UserProfileResponse): SolveHistory[] {
+export function deriveSolveHistory(data: UserProfileResponse): SolveHistory[] {
   const challenges = data.challenges || [];
   return challenges.map((ch) => ({
     id: ch.id.toString(),
@@ -61,7 +87,9 @@ function deriveSolveHistory(data: UserProfileResponse): SolveHistory[] {
   }));
 }
 
-function derivePointsOverTime(data: UserProfileResponse): PointsOverTime[] {
+export function derivePointsOverTime(
+  data: UserProfileResponse
+): PointsOverTime[] {
   const challenges = data.challenges || [];
   if (challenges.length === 0) return [];
 

@@ -4,6 +4,7 @@ import { challengeDetailsQuery } from '@/lib/api/challenge';
 import { submissionsByChallengeTableQuery } from '@/lib/api/submissions';
 import { challengeSubmissionsColumns } from '@/components/table-defs/challenge-submissions-columns';
 import { DataTable } from '@/components/ui/data-table';
+import { TablePagination } from '@/components/ui/table-pagination';
 import { CHALLENGE_SUBMISSIONS_TABLE_PAGE_LIMIT } from '@/lib/constants';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
@@ -54,6 +55,9 @@ const ChallengeSubmissionsTable = ({ name }: { name: string }) => {
   return (
     <div className="bg-accent rounded-xl p-4 flex flex-col justify-between h-full">
       <DataTable table={table} />
+      {submissions.total > CHALLENGE_SUBMISSIONS_TABLE_PAGE_LIMIT && (
+        <TablePagination table={table} />
+      )}
     </div>
   );
 };

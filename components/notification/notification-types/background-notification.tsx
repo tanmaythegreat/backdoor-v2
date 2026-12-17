@@ -1,27 +1,37 @@
 'use client';
-import React, { useActionState, useEffect } from 'react';
+import React, { useActionState, useEffect, useRef } from 'react';
 import { AuthInput } from '../../ui/auth-input';
 import { Spinner } from '../../ui/spinner';
 import { Button } from '../../ui/button';
 import { sendBackgroundNotificationsAction } from '@/lib/api/notifications';
 import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
 
 const BackgroundNotification = () => {
+  const queryClient = useQueryClient();
+  const formRef = useRef<HTMLFormElement>(null);
   const [notificationState, action, isPending] = useActionState(
     sendBackgroundNotificationsAction,
     null
   );
+
   useEffect(() => {
     if (notificationState?.success === true) {
-      toast.success(notificationState?.message);
+      toast.success(notificationState.message || 'Notification sent');
+      formRef.current?.reset();
+      queryClient.invalidateQueries({ queryKey: ['recentNotifications'] });
     } else if (notificationState?.success === false) {
-      toast.error(notificationState?.message);
+      toast.error(
+        notificationState.message ||
+          notificationState.errors?.general ||
+          'Failed to send notification'
+      );
     }
-  }, [notificationState]);
+  }, [notificationState, queryClient]);
 
   return (
     <div>
-      <form action={action} className="space-y-4 w-full">
+      <form ref={formRef} action={action} className="space-y-4 w-full">
         <AuthInput
           name="title"
           label="Title"

@@ -17,25 +17,45 @@ import { transformData } from './util';
 
 interface SolveHistoryComponentProps {
   username?: string;
+  selectedYear?: string;
 }
 
-function SolveHistoryComponent({ username }: SolveHistoryComponentProps) {
+function SolveHistoryComponent({
+  username,
+  selectedYear = 'all',
+}: SolveHistoryComponentProps) {
   const { data: solveHistory } = useSuspenseQuery(solveHistoryQuery(username));
   const { data: ctfParticipation } = useSuspenseQuery(ctfParticipationQuery());
 
-  const combinedSolveHistory = transformData(
-    solveHistory || [],
-    ctfParticipation || []
-  );
+  const filteredSolves = (solveHistory || []).filter((item) => {
+    if (selectedYear === 'all') return true;
+    return new Date(item.solvedAt).getFullYear().toString() === selectedYear;
+  });
+
+  const filteredCtfs = (ctfParticipation || []).filter((item) => {
+    if (selectedYear === 'all') return true;
+    return (
+      new Date(item.timestampStart).getFullYear().toString() === selectedYear
+    );
+  });
+
+  const combinedSolveHistory = transformData(filteredSolves, filteredCtfs);
 
   return (
     <div className="border border-secondary rounded-lg px-3 text-base my-4">
       <Accordion type="single" collapsible className="w-full h-full">
         <AccordionItem value="history" className="border-b-0">
           <AccordionTrigger className="text-base hover:no-underline font-bold">
-            Show solve history
+            Show solve history ({filteredSolves.length})
           </AccordionTrigger>
           <AccordionContent className="px-4 pb-4 pt-0 text-base">
+            {combinedSolveHistory.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-2">
+                {selectedYear === 'all'
+                  ? 'No solves recorded yet.'
+                  : `No solves recorded in ${selectedYear}.`}
+              </p>
+            ) : null}
             {combinedSolveHistory.map((monthGroup) => (
               <Accordion
                 key={monthGroup.month}

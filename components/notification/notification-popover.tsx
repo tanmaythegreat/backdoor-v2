@@ -28,7 +28,19 @@ export default function NotificationPopover() {
     const token = Cookies.get('auth');
     if (!token) return;
 
-    const controller = new AbortController();
+    let isActive = true;
+    let controller = new AbortController();
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleReconnect = () => {
+      if (!isActive) return;
+      reconnectTimer = setTimeout(() => {
+        if (isActive) {
+          controller = new AbortController();
+          connectStream();
+        }
+      }, 5000);
+    };
 
     const connectStream = async () => {
       try {
@@ -41,7 +53,9 @@ export default function NotificationPopover() {
         });
 
         if (!res.ok || !res.body) {
-          console.error('SSE connection failed with status:', res.status);
+          if (isActive) {
+            scheduleReconnect();
+          }
           return;
         }
 
@@ -49,7 +63,7 @@ export default function NotificationPopover() {
         const decoder = new TextDecoder();
         let buffer = '';
 
-        while (true) {
+        while (isActive) {
           const { value, done } = await reader.read();
           if (done) break;
 
@@ -91,16 +105,28 @@ export default function NotificationPopover() {
             }
           }
         }
+
+        if (isActive && !controller.signal.aborted) {
+          scheduleReconnect();
+        }
       } catch (err) {
-        if ((err as Error)?.name !== 'AbortError') {
-          console.error('SSE connection error:', err);
+        if (
+          isActive &&
+          !controller.signal.aborted &&
+          (err as Error)?.name !== 'AbortError'
+        ) {
+          scheduleReconnect();
         }
       }
     };
 
     connectStream();
 
-    return () => controller.abort();
+    return () => {
+      isActive = false;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      controller.abort();
+    };
   }, [refetch]);
 
   const fetchRecentNotificationsHandler = (isOpen: boolean) => {

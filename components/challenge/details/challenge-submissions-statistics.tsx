@@ -22,7 +22,7 @@ const ChallengeSubmissionsStatistics = ({ name }: { name: string }) => {
   const correctSolves = challenge.solvesNumber;
   const metadata = [
     {
-      label: 'Total Solves',
+      label: 'Total Submissions',
       value: totalSolves,
     },
     {
@@ -56,8 +56,11 @@ const ChallengeSubmissionsStatistics = ({ name }: { name: string }) => {
           </div>
         ))}
       </div>
-      <div className="flex flex-col items-center justify-center">
-        <ChartContainer config={chartConfig}>
+      <div className="flex flex-col items-center justify-center w-full">
+        <ChartContainer
+          config={chartConfig}
+          className="mx-auto aspect-square w-full max-w-[240px] max-h-[240px]"
+        >
           <RadialBarChart
             data={chartData}
             startAngle={90}

@@ -8,6 +8,8 @@ interface AuthState {
   setRole: (role: UserRole | undefined) => void;
   isLoggedIn: boolean;
   setIsLoggedIn: (isLoggedIn: boolean) => void;
+  _hasHydrated: boolean;
+  setHasHydrated: (hasHydrated: boolean) => void;
   logout: () => void;
 }
 
@@ -18,16 +20,24 @@ export const useAuthStore = create<AuthState>()(
       setIsLoggedIn: (isLoggedIn) => set({ isLoggedIn }),
       role: undefined,
       setRole: (role) => set({ role }),
+      _hasHydrated: false,
+      setHasHydrated: (hasHydrated) => set({ _hasHydrated: hasHydrated }),
       logout: () => {
-        Cookies.remove('auth');
-        set({ role: undefined });
-        set({ isLoggedIn: false });
+        Cookies.remove('auth', { path: '/' });
+        set({ role: undefined, isLoggedIn: false });
         window.location.href = '/';
       },
     }),
     {
       name: 'auth-storage',
       storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        isLoggedIn: state.isLoggedIn,
+        role: state.role,
+      }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
     }
   )
 );

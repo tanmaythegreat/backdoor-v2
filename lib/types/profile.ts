@@ -18,6 +18,7 @@ export interface UserProfile {
   email: string;
   avatar: string;
   role: 'user' | 'admin';
+  status?: number;
   createdAt: string;
   lastActive: string;
   bio: string;

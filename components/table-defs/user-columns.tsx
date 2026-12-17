@@ -61,6 +61,13 @@ export const userColumns: ColumnDef<UserInfo>[] = [
         <ChevronDown className="ml-2 h-4 w-4" />
       </div>
     ),
+    cell: ({ row }) => {
+      const rank = row.original.rank;
+      if (!rank || rank >= 1_000_000_000) {
+        return <span className="text-muted-foreground">-</span>;
+      }
+      return rank;
+    },
   },
   {
     accessorKey: 'score',

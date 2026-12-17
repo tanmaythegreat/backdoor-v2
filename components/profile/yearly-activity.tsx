@@ -1,11 +1,12 @@
+'use client';
+
+import { solveHistoryQuery } from '@/lib/api/profile/queries';
 import {
-  ctfParticipationServerQuery,
-  pointsOverTimeServerQuery,
-  solveHistoryServerQuery,
-} from '@/lib/api/profile/queries';
-import { getQueryClient } from '@/lib/query-client';
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import { Suspense } from 'react';
+  DehydratedState,
+  HydrationBoundary,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
+import { Suspense, useMemo, useState } from 'react';
 import PointsTimeGraph from './points-time-graph';
 import PointsTimeGraphSkeleton from './skeletons/points-time-graph-skeleton';
 import SolveHistorySkeleton from './skeletons/solve-history-skeleton';
@@ -14,32 +15,59 @@ import YearlyActivityHeader from './yearly-activity-header';
 
 interface YearlyActivityProps {
   username?: string;
+  dehydratedState?: DehydratedState;
 }
 
-async function YearlyActivity({ username }: YearlyActivityProps) {
-  const queryClient = getQueryClient();
+function YearlyActivityInner({ username }: { username?: string }) {
+  const [selectedYear, setSelectedYear] = useState(
+    new Date().getFullYear().toString()
+  );
+  const { data: solveHistory } = useSuspenseQuery(solveHistoryQuery(username));
 
-  queryClient.prefetchQuery(pointsOverTimeServerQuery(username));
-  queryClient.prefetchQuery(solveHistoryServerQuery(username));
-  queryClient.prefetchQuery(ctfParticipationServerQuery());
+  const years = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    const yearSet = new Set<number>([currentYear]);
+    for (const item of solveHistory || []) {
+      const y = new Date(item.solvedAt).getFullYear();
+      if (!isNaN(y)) yearSet.add(y);
+    }
+    return Array.from(yearSet).sort((a, b) => b - a);
+  }, [solveHistory]);
 
   return (
     <div>
-      <YearlyActivityHeader />
-      {/* Solve history */}
-      <HydrationBoundary state={dehydrate(queryClient)}>
-        <Suspense fallback={<SolveHistorySkeleton />}>
-          <SolveHistoryComponent username={username} />
-        </Suspense>
-      </HydrationBoundary>
-
-      {/* Points history graph */}
-      <HydrationBoundary state={dehydrate(queryClient)}>
-        <Suspense fallback={<PointsTimeGraphSkeleton />}>
-          <PointsTimeGraph username={username} />
-        </Suspense>
-      </HydrationBoundary>
+      <YearlyActivityHeader
+        selectedYear={selectedYear}
+        onYearChange={setSelectedYear}
+        years={years}
+      />
+      <Suspense fallback={<SolveHistorySkeleton />}>
+        <SolveHistoryComponent
+          username={username}
+          selectedYear={selectedYear}
+        />
+      </Suspense>
+      <Suspense fallback={<PointsTimeGraphSkeleton />}>
+        <PointsTimeGraph username={username} selectedYear={selectedYear} />
+      </Suspense>
     </div>
+  );
+}
+
+function YearlyActivity({ username, dehydratedState }: YearlyActivityProps) {
+  return (
+    <HydrationBoundary state={dehydratedState}>
+      <Suspense
+        fallback={
+          <div>
+            <SolveHistorySkeleton />
+            <PointsTimeGraphSkeleton />
+          </div>
+        }
+      >
+        <YearlyActivityInner username={username} />
+      </Suspense>
+    </HydrationBoundary>
   );
 }
 

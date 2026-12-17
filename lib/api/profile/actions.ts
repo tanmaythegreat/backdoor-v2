@@ -12,10 +12,8 @@ function mapBackendUserToUserProfile(data: UserProfileResponse): UserProfile {
     .map((c) => new Date(c.solvedAt).getTime())
     .filter((t) => !isNaN(t));
 
-  const earliestDate =
-    dates.length > 0 ? new Date(Math.min(...dates)) : new Date();
-  const latestDate =
-    dates.length > 0 ? new Date(Math.max(...dates)) : new Date();
+  const earliestDate = dates.length > 0 ? new Date(Math.min(...dates)) : null;
+  const latestDate = dates.length > 0 ? new Date(Math.max(...dates)) : null;
 
   const categoryCounts: Record<string, number> = {};
   for (const c of challenges) {
@@ -39,8 +37,9 @@ function mapBackendUserToUserProfile(data: UserProfileResponse): UserProfile {
     email: data.email,
     avatar: '/profile-placeholder.svg',
     role: data.role === 'admin' ? 'admin' : 'user',
-    createdAt: earliestDate.toISOString(),
-    lastActive: latestDate.toISOString(),
+    status: data.status,
+    createdAt: earliestDate ? earliestDate.toISOString() : '',
+    lastActive: latestDate ? latestDate.toISOString() : '',
     bio: '',
     socialLinks: {},
     stats: {
@@ -80,7 +79,6 @@ export async function getCurrentUser(): Promise<UserProfile | null> {
 export async function getUserProfile(
   username?: string
 ): Promise<UserProfile | null> {
-  console.log('ggggggggggggggggggg ', username);
   if (!username) {
     return null;
   }
